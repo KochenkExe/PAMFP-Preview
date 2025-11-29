@@ -37,6 +37,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,11 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,6 +59,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import hj.dp.pamfp_preview.ui.theme.DangerRed
 import hj.dp.pamfp_preview.ui.theme.DividerGray
 import hj.dp.pamfp_preview.ui.theme.LightGrayBackground
@@ -76,24 +75,22 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             PAMFPPreviewTheme {
-                val recipes = remember { sampleRecipes }
-                var currentScreen by rememberSaveable { mutableStateOf(RecipeScreen.List) }
-                var selectedRecipe by remember { mutableStateOf(recipes.first()) }
+                val viewModel: RecipeViewModel = viewModel()
+                val recipes = viewModel.recipes
+                val currentScreen = viewModel.currentScreen
+                val selectedRecipe = viewModel.selectedRecipe
 
                 Surface(color = MaterialTheme.colorScheme.background) {
                     when (currentScreen) {
                         RecipeScreen.List -> RecipeListScreen(
                             onBack = { finish() },
                             recipes = recipes,
-                            onRecipeClick = {
-                                selectedRecipe = it
-                                currentScreen = RecipeScreen.Detail
-                            }
+                            onRecipeClick = viewModel::selectRecipe
                         )
 
                         RecipeScreen.Detail -> RecipeDetailScreen(
                             recipe = selectedRecipe,
-                            onBack = { currentScreen = RecipeScreen.List }
+                            onBack = viewModel::backToList
                         )
                     }
                 }
@@ -101,8 +98,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
-
-private enum class RecipeScreen { List, Detail }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,12 +107,17 @@ fun RecipeListScreen(
     onRecipeClick: (Recipe) -> Unit
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val coroutineScope = rememberCoroutineScope()
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = {},
+                title = {
+                    Text(
+                        text = "Daftar Resep",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -195,7 +195,13 @@ fun RecipeDetailScreen(onBack: () -> Unit, recipe: Recipe) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = {},
+                title = {
+                    Text(
+                        text = recipe.title,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -319,7 +325,7 @@ fun RecipeListItem(recipe: Recipe, onClick: () -> Unit) {
 
 @Composable
 fun IngredientRow(item: IngredientItem, onHighlightClick: (IngredientItem) -> Unit) {
-    val contentColor = if (item.isHighlighted) DangerRed else MaterialTheme.colorScheme.onSurface
+    val textColor = if (item.isHighlighted) DangerRed else TextGray
     val backgroundColor = if (item.isHighlighted) DangerRed.copy(alpha = 0.15f) else Color.White
 
     Row(
@@ -356,7 +362,7 @@ fun IngredientRow(item: IngredientItem, onHighlightClick: (IngredientItem) -> Un
         Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = item.name,
-            color = TextGray,
+            color = textColor,
             fontSize = 14.sp,
             fontWeight = if (item.isHighlighted) FontWeight.Bold else FontWeight.Normal
         )
@@ -388,92 +394,6 @@ fun StepRow(index: Int, description: String) {
         Text(text = description, color = TextGray, fontSize = 14.sp)
     }
 }
-
-data class IngredientItem(
-    val number: Int,
-    val quantity: String,
-    val name: String,
-    val isHighlighted: Boolean = false
-)
-
-data class Recipe(
-    val title: String,
-    val description: String,
-    val imageRes: Int,
-    val ingredients: List<IngredientItem>,
-    val steps: List<String>
-)
-
-private val sampleRecipes = listOf(
-    Recipe(
-        title = "Nasi Goreng Spesial",
-        description = "Resep nasi goreng sederhana yang pas disajikan untuk anak-anak dan keluarga.",
-        imageRes = R.drawable.nasi_goreng,
-        ingredients = listOf(
-            IngredientItem(1, "500 gram", "Nasi"),
-            IngredientItem(2, "40 gram", "Bumbu halus"),
-            IngredientItem(3, "2 butir", "Telur", isHighlighted = true),
-            IngredientItem(4, "20 gr", "Saus tiram"),
-            IngredientItem(5, "30 ml", "Kecap asin"),
-            IngredientItem(6, "2 sdm", "Kecap manis"),
-            IngredientItem(7, "3 gr", "Lada"),
-            IngredientItem(8, "3 gr", "Garam"),
-            IngredientItem(9, "30 gr", "Bawang putih"),
-            IngredientItem(10, "50 ml", "Minyak")
-        ),
-        steps = listOf(
-            "Panaskan wajan dengan api sedang dan masukkan 30 ml minyak (sisihkan sedikit untuk telur)",
-            "Masukkan bumbu halus dan tumis hingga harum",
-            "Pecahkan 2 butir telur dan masak hingga matang",
-            "Masukkan nasi dan masak sejenak",
-            "Matikan api dan masukkan kecap asin, kecap manis, saus tiram, lada serta garam",
-            "Campurkan hingga merata dan nyalakan api besar",
-            "Masak dengan api besar hingga matang dan sesuai dengan hasil yang diinginkan"
-        )
-    ),
-    Recipe(
-        title = "Cheeseburger Juicy",
-        description = "Burger keju dengan patty daging sapi tebal dan saus sederhana.",
-        imageRes = R.drawable.cheeseburger,
-        ingredients = listOf(
-            IngredientItem(1, "2 buah", "Roti burger"),
-            IngredientItem(2, "150 gr", "Daging sapi giling"),
-            IngredientItem(3, "1 lembar", "Keju cheddar", isHighlighted = true),
-            IngredientItem(4, "2 lembar", "Daun selada"),
-            IngredientItem(5, "2 iris", "Tomat"),
-            IngredientItem(6, "1 sdm", "Saus tomat"),
-            IngredientItem(7, "1 sdm", "Mayones", isHighlighted = true),
-            IngredientItem(8, "Secukupnya", "Garam & lada")
-        ),
-        steps = listOf(
-            "Bentuk daging sapi giling menjadi patty dan bumbui dengan garam serta lada.",
-            "Panggang atau pan-fry patty hingga matang sesuai selera.",
-            "Letakkan keju di atas patty panas agar sedikit meleleh.",
-            "Panggang roti burger sebentar hingga hangat dan renyah.",
-            "Susun selada, tomat, patty berkeju, dan saus di antara roti burger."
-        )
-    ),
-    Recipe(
-        title = "Sandwich Deli",
-        description = "Sandwich ham dan sayuran yang segar untuk makan siang praktis.",
-        imageRes = R.drawable.sandwich,
-        ingredients = listOf(
-            IngredientItem(1, "2 lembar", "Roti tawar"),
-            IngredientItem(2, "2 lembar", "Daging asap"),
-            IngredientItem(3, "1 lembar", "Keju slice", isHighlighted = true),
-            IngredientItem(4, "3 iris", "Tomat"),
-            IngredientItem(5, "Beberapa lembar", "Selada"),
-            IngredientItem(6, "1 sdm", "Mayones", isHighlighted = true),
-            IngredientItem(7, "Sedikit", "Lada hitam")
-        ),
-        steps = listOf(
-            "Olesi roti dengan mayones secara merata.",
-            "Tata daun selada, tomat, dan daging asap di atas roti.",
-            "Tambahkan keju dan taburkan lada hitam.",
-            "Tutup dengan roti kedua lalu potong menjadi dua segitiga."
-        )
-    )
-)
 
 @Preview(showBackground = true)
 @Composable
