@@ -178,11 +178,6 @@ fun RecipeListScreen(
                     RecipeListItem(
                         recipe = recipe,
                         onClick = {
-                            coroutineScope.launch {
-                                snackbarHostState.showSnackbar(
-                                    message = "Memilih: ${recipe.title}"
-                                )
-                            }
                             onRecipeClick(recipe)
                         }
                     )
