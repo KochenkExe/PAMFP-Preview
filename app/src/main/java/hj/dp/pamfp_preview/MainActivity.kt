@@ -46,8 +46,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,6 +68,7 @@ import hj.dp.pamfp_preview.ui.theme.PAMFPPreviewTheme
 import hj.dp.pamfp_preview.ui.theme.SkyBlue
 import hj.dp.pamfp_preview.ui.theme.TextBlack
 import hj.dp.pamfp_preview.ui.theme.TextGray
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -107,6 +111,9 @@ fun RecipeListScreen(
     recipes: List<Recipe>,
     onRecipeClick: (Recipe) -> Unit
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -125,6 +132,7 @@ fun RecipeListScreen(
                 )
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = Color.White
     ) { innerPadding ->
         Column(
@@ -169,7 +177,14 @@ fun RecipeListScreen(
                 items(recipes) { recipe ->
                     RecipeListItem(
                         recipe = recipe,
-                        onClick = { onRecipeClick(recipe) }
+                        onClick = {
+                            coroutineScope.launch {
+                                snackbarHostState.showSnackbar(
+                                    message = "Memilih: ${recipe.title}"
+                                )
+                            }
+                            onRecipeClick(recipe)
+                        }
                     )
                 }
             }
