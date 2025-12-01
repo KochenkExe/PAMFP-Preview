@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package hj.dp.pamfp_preview
 
 import android.os.Bundle
@@ -29,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -42,7 +45,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -67,7 +69,7 @@ import hj.dp.pamfp_preview.ui.theme.PAMFPPreviewTheme
 import hj.dp.pamfp_preview.ui.theme.SkyBlue
 import hj.dp.pamfp_preview.ui.theme.TextBlack
 import hj.dp.pamfp_preview.ui.theme.TextGray
-import kotlinx.coroutines.launch
+
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -99,18 +101,16 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+
 @Composable
 fun RecipeListScreen(
     onBack: () -> Unit,
     recipes: List<Recipe>,
     onRecipeClick: (Recipe) -> Unit
 ) {
-    val snackbarHostState = remember { SnackbarHostState() }
-
     Scaffold(
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
                 title = {
                     Text(
                         text = "Daftar Resep",
@@ -132,7 +132,6 @@ fun RecipeListScreen(
                 )
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = Color.White
     ) { innerPadding ->
         Column(
@@ -187,14 +186,13 @@ fun RecipeListScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecipeDetailScreen(onBack: () -> Unit, recipe: Recipe) {
     var showAllergyDialog by remember { mutableStateOf(false) }
-    val highlightedIngredients = recipe.ingredients.filter { it.isHighlighted }
+    val highlightedIngredients = recipe.ingredients.filter { it.isAllergen }
     Scaffold(
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
                 title = {
                     Text(
                         text = recipe.title,
@@ -260,7 +258,7 @@ fun RecipeDetailScreen(onBack: () -> Unit, recipe: Recipe) {
             recipe.ingredients.forEach { ingredient ->
                 IngredientRow(
                     item = ingredient,
-                    onHighlightClick = { if (ingredient.isHighlighted) showAllergyDialog = true }
+                    onHighlightClick = { if (ingredient.isAllergen) showAllergyDialog = true }
                 )
                 Spacer(modifier = Modifier.height(8.dp))
             }
@@ -325,15 +323,15 @@ fun RecipeListItem(recipe: Recipe, onClick: () -> Unit) {
 
 @Composable
 fun IngredientRow(item: IngredientItem, onHighlightClick: (IngredientItem) -> Unit) {
-    val textColor = if (item.isHighlighted) DangerRed else TextGray
-    val backgroundColor = if (item.isHighlighted) DangerRed.copy(alpha = 0.15f) else Color.White
+    val textColor = if (item.isAllergen) DangerRed else TextGray
+    val backgroundColor = if (item.isAllergen) DangerRed.copy(alpha = 0.15f) else Color.White
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
             .background(backgroundColor)
-            .clickable(enabled = item.isHighlighted) { onHighlightClick(item) }
+            .clickable(enabled = item.isAllergen) { onHighlightClick(item) }
             .padding(vertical = 10.dp, horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -364,7 +362,7 @@ fun IngredientRow(item: IngredientItem, onHighlightClick: (IngredientItem) -> Un
             text = item.name,
             color = textColor,
             fontSize = 14.sp,
-            fontWeight = if (item.isHighlighted) FontWeight.Bold else FontWeight.Normal
+            fontWeight = if (item.isAllergen) FontWeight.Bold else FontWeight.Normal
         )
     }
 }

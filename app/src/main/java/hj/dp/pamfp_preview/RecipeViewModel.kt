@@ -31,7 +31,7 @@ data class IngredientItem(
     val number: Int,
     val quantity: String,
     val name: String,
-    val isHighlighted: Boolean = false
+    val isAllergen: Boolean = false
 )
 
 data class Recipe(
@@ -50,7 +50,7 @@ val sampleRecipes = listOf(
         ingredients = listOf(
             IngredientItem(1, "500 gram", "Nasi"),
             IngredientItem(2, "40 gram", "Bumbu halus"),
-            IngredientItem(3, "2 butir", "Telur", isHighlighted = true),
+            IngredientItem(3, "2 butir", "Telur", isAllergen = true),
             IngredientItem(4, "20 gr", "Saus tiram"),
             IngredientItem(5, "30 ml", "Kecap asin"),
             IngredientItem(6, "2 sdm", "Kecap manis"),
@@ -76,11 +76,11 @@ val sampleRecipes = listOf(
         ingredients = listOf(
             IngredientItem(1, "2 buah", "Roti burger"),
             IngredientItem(2, "150 gr", "Daging sapi giling"),
-            IngredientItem(3, "1 lembar", "Keju cheddar", isHighlighted = true),
+            IngredientItem(3, "1 lembar", "Keju cheddar", isAllergen = true),
             IngredientItem(4, "2 lembar", "Daun selada"),
             IngredientItem(5, "2 iris", "Tomat"),
             IngredientItem(6, "1 sdm", "Saus tomat"),
-            IngredientItem(7, "1 sdm", "Mayones", isHighlighted = true),
+            IngredientItem(7, "1 sdm", "Mayones", isAllergen = true),
             IngredientItem(8, "Secukupnya", "Garam & lada")
         ),
         steps = listOf(
@@ -98,10 +98,10 @@ val sampleRecipes = listOf(
         ingredients = listOf(
             IngredientItem(1, "2 lembar", "Roti tawar"),
             IngredientItem(2, "2 lembar", "Daging asap"),
-            IngredientItem(3, "1 lembar", "Keju slice", isHighlighted = true),
+            IngredientItem(3, "1 lembar", "Keju slice", isAllergen = true),
             IngredientItem(4, "3 iris", "Tomat"),
             IngredientItem(5, "Beberapa lembar", "Selada"),
-            IngredientItem(6, "1 sdm", "Mayones", isHighlighted = true),
+            IngredientItem(6, "1 sdm", "Mayones", isAllergen = true),
             IngredientItem(7, "Sedikit", "Lada hitam")
         ),
         steps = listOf(
