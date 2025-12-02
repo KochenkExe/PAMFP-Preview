@@ -266,8 +266,8 @@ fun RecipeDetailScreen(onBack: () -> Unit, recipe: Recipe) {
             Spacer(modifier = Modifier.height(16.dp))
             Text(text = "Cara membuat", fontWeight = FontWeight.Bold, fontSize = 18.sp,  color = TextBlack)
             Spacer(modifier = Modifier.height(12.dp))
-            recipe.steps.forEachIndexed { index, step ->
-                StepRow(index = index + 1, description = step)
+            recipe.steps.forEach { step ->
+                StepRow(item = step)
                 Spacer(modifier = Modifier.height(8.dp))
             }
         }
@@ -368,7 +368,7 @@ fun IngredientRow(item: IngredientItem, onHighlightClick: (IngredientItem) -> Un
 }
 
 @Composable
-fun StepRow(index: Int, description: String) {
+fun StepRow(item: StepItem) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top
@@ -381,7 +381,7 @@ fun StepRow(index: Int, description: String) {
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
-                    text = index.toString(),
+                    text = item.number.toString(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextGray,
                     modifier = Modifier.align(Alignment.Center)
@@ -389,7 +389,7 @@ fun StepRow(index: Int, description: String) {
             }
         }
         Spacer(modifier = Modifier.width(12.dp))
-        Text(text = description, color = TextGray, fontSize = 14.sp)
+        Text(text = item.description, color = TextGray, fontSize = 14.sp)
     }
 }
 

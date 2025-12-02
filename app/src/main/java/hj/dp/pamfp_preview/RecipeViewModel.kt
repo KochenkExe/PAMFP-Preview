@@ -34,12 +34,17 @@ data class IngredientItem(
     val isAllergen: Boolean = false
 )
 
+data class StepItem(
+    val number: Int,
+    val description: String
+)
+
 data class Recipe(
     val title: String,
     val description: String,
     val imageRes: Int,
     val ingredients: List<IngredientItem>,
-    val steps: List<String>
+    val steps: List<StepItem>
 )
 
 val sampleRecipes = listOf(
@@ -60,13 +65,13 @@ val sampleRecipes = listOf(
             IngredientItem(10, "50 ml", "Minyak")
         ),
         steps = listOf(
-            "Panaskan wajan dengan api sedang dan masukkan 30 ml minyak (sisihkan sedikit untuk telur)",
-            "Masukkan bumbu halus dan tumis hingga harum",
-            "Pecahkan 2 butir telur dan masak hingga matang",
-            "Masukkan nasi dan masak sejenak",
-            "Matikan api dan masukkan kecap asin, kecap manis, saus tiram, lada serta garam",
-            "Campurkan hingga merata dan nyalakan api besar",
-            "Masak dengan api besar hingga matang dan sesuai dengan hasil yang diinginkan"
+            StepItem(1, "Panaskan wajan dengan api sedang dan masukkan 30 ml minyak (sisihkan sedikit untuk telur)"),
+            StepItem(2, "Masukkan bumbu halus dan tumis hingga harum"),
+            StepItem(3, "Pecahkan 2 butir telur dan masak hingga matang"),
+            StepItem(4, "Masukkan nasi dan masak sejenak"),
+            StepItem(5, "Matikan api dan masukkan kecap asin, kecap manis, saus tiram, lada serta garam"),
+            StepItem(6, "Campurkan hingga merata dan nyalakan api besar"),
+            StepItem(7, "Masak dengan api besar hingga matang dan sesuai dengan hasil yang diinginkan")
         )
     ),
     Recipe(
@@ -84,11 +89,11 @@ val sampleRecipes = listOf(
             IngredientItem(8, "Secukupnya", "Garam & lada")
         ),
         steps = listOf(
-            "Bentuk daging sapi giling menjadi patty dan bumbui dengan garam serta lada.",
-            "Panggang atau pan-fry patty hingga matang sesuai selera.",
-            "Letakkan keju di atas patty panas agar sedikit meleleh.",
-            "Panggang roti burger sebentar hingga hangat dan renyah.",
-            "Susun selada, tomat, patty berkeju, dan saus di antara roti burger."
+            StepItem(1, "Bentuk daging sapi giling menjadi patty dan bumbui dengan garam serta lada."),
+            StepItem(2, "Panggang atau pan-fry patty hingga matang sesuai selera."),
+            StepItem(3, "Letakkan keju di atas patty panas agar sedikit meleleh."),
+            StepItem(4, "Panggang roti burger sebentar hingga hangat dan renyah."),
+            StepItem(5, "Susun selada, tomat, patty berkeju, dan saus di antara roti burger.")
         )
     ),
     Recipe(
@@ -105,10 +110,10 @@ val sampleRecipes = listOf(
             IngredientItem(7, "Sedikit", "Lada hitam")
         ),
         steps = listOf(
-            "Olesi roti dengan mayones secara merata.",
-            "Tata daun selada, tomat, dan daging asap di atas roti.",
-            "Tambahkan keju dan taburkan lada hitam.",
-            "Tutup dengan roti kedua lalu potong menjadi dua segitiga."
+            StepItem(1, "Olesi roti dengan mayones secara merata."),
+            StepItem(2, "Tata daun selada, tomat, dan daging asap di atas roti."),
+            StepItem(3, "Tambahkan keju dan taburkan lada hitam."),
+            StepItem(4, "Tutup dengan roti kedua lalu potong menjadi dua segitiga.")
         )
     )
 )
