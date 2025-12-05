@@ -6,7 +6,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +31,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -47,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,12 +57,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
 import hj.dp.pamfp_preview.ui.theme.DangerRed
 import hj.dp.pamfp_preview.ui.theme.DividerGray
 import hj.dp.pamfp_preview.ui.theme.LightGrayBackground
@@ -69,7 +72,6 @@ import hj.dp.pamfp_preview.ui.theme.PAMFPPreviewTheme
 import hj.dp.pamfp_preview.ui.theme.SkyBlue
 import hj.dp.pamfp_preview.ui.theme.TextBlack
 import hj.dp.pamfp_preview.ui.theme.TextGray
-
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,19 +83,37 @@ class MainActivity : ComponentActivity() {
                 val recipes = viewModel.recipes
                 val currentScreen = viewModel.currentScreen
                 val selectedRecipe = viewModel.selectedRecipe
+                val isLoading = viewModel.isLoading
+                val errorMessage = viewModel.errorMessage
+                val snackbarHostState = remember { SnackbarHostState() }
+                val context = LocalContext.current
+
+                LaunchedEffect(errorMessage) {
+                    errorMessage?.let { message ->
+                        snackbarHostState.showSnackbar(message)
+                        if (recipes.isEmpty()) {
+                            viewModel.loadRecipesWithVolley(context)
+                        }
+                    }
+                }
 
                 Surface(color = MaterialTheme.colorScheme.background) {
                     when (currentScreen) {
                         RecipeScreen.List -> RecipeListScreen(
                             onBack = { finish() },
                             recipes = recipes,
-                            onRecipeClick = viewModel::selectRecipe
+                            onRecipeClick = viewModel::selectRecipe,
+                            isLoading = isLoading,
+                            onRefresh = viewModel::loadRecipes,
+                            snackbarHostState = snackbarHostState
                         )
 
-                        RecipeScreen.Detail -> RecipeDetailScreen(
-                            recipe = selectedRecipe,
-                            onBack = viewModel::backToList
-                        )
+                        RecipeScreen.Detail -> selectedRecipe?.let {
+                            RecipeDetailScreen(
+                                recipe = it,
+                                onBack = viewModel::backToList
+                            )
+                        }
                     }
                 }
             }
@@ -101,14 +121,17 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-
 @Composable
 fun RecipeListScreen(
     onBack: () -> Unit,
     recipes: List<Recipe>,
-    onRecipeClick: (Recipe) -> Unit
+    onRecipeClick: (Recipe) -> Unit,
+    isLoading: Boolean,
+    onRefresh: () -> Unit,
+    snackbarHostState: SnackbarHostState
 ) {
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
@@ -169,17 +192,43 @@ fun RecipeListScreen(
             Divider(color = DividerGray, thickness = 1.dp)
             Spacer(modifier = Modifier.height(16.dp))
 
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 24.dp)
-            ) {
-                items(recipes) { recipe ->
-                    RecipeListItem(
-                        recipe = recipe,
-                        onClick = {
-                            onRecipeClick(recipe)
+            when {
+                isLoading && recipes.isEmpty() -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = 48.dp),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    CircularProgressIndicator()
+                }
+
+                recipes.isEmpty() -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = 48.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(text = "Belum ada resep", color = TextGray)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        TextButton(onClick = onRefresh) {
+                            Text(text = "Muat ulang")
                         }
-                    )
+                    }
+                }
+
+                else -> LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp)
+                ) {
+                    items(recipes) { recipe ->
+                        RecipeListItem(
+                            recipe = recipe,
+                            onClick = {
+                                onRecipeClick(recipe)
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -226,14 +275,16 @@ fun RecipeDetailScreen(onBack: () -> Unit, recipe: Recipe) {
             verticalArrangement = Arrangement.Top
         ) {
             Spacer(modifier = Modifier.height(12.dp))
-            Image(
-                painter = painterResource(id = recipe.imageRes),
+            AsyncImage(
+                model = recipe.imageUrl,
                 contentDescription = recipe.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(220.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(12.dp)),
+                placeholder = painterResource(id = R.drawable.nasi_goreng_placeholder),
+                error = painterResource(id = R.drawable.nasi_goreng_placeholder)
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -253,7 +304,7 @@ fun RecipeDetailScreen(onBack: () -> Unit, recipe: Recipe) {
             }
 
             Spacer(modifier = Modifier.height(20.dp))
-            Text(text = "Bahan-bahan", fontWeight = FontWeight.Bold, fontSize = 18.sp,  color = TextBlack)
+            Text(text = "Bahan-bahan", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = TextBlack)
             Spacer(modifier = Modifier.height(12.dp))
             recipe.ingredients.forEach { ingredient ->
                 IngredientRow(
@@ -264,7 +315,7 @@ fun RecipeDetailScreen(onBack: () -> Unit, recipe: Recipe) {
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-            Text(text = "Cara membuat", fontWeight = FontWeight.Bold, fontSize = 18.sp,  color = TextBlack)
+            Text(text = "Cara membuat", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = TextBlack)
             Spacer(modifier = Modifier.height(12.dp))
             recipe.steps.forEach { step ->
                 StepRow(item = step)
@@ -303,18 +354,20 @@ fun RecipeListItem(recipe: Recipe, onClick: () -> Unit) {
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Image(
-            painter = painterResource(id = recipe.imageRes),
+        AsyncImage(
+            model = recipe.imageUrl,
             contentDescription = recipe.title,
             modifier = Modifier
                 .size(88.dp)
                 .clip(RoundedCornerShape(10.dp)),
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Crop,
+            placeholder = painterResource(id = R.drawable.nasi_goreng_placeholder),
+            error = painterResource(id = R.drawable.nasi_goreng_placeholder)
         )
 
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = recipe.title, fontWeight = FontWeight.Bold, fontSize = 16.sp,  color = TextBlack)
+            Text(text = recipe.title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextBlack)
             Spacer(modifier = Modifier.height(4.dp))
             Text(text = recipe.description, color = TextGray, fontSize = 13.sp)
         }
@@ -393,11 +446,39 @@ fun StepRow(item: StepItem) {
     }
 }
 
+private val previewIngredients = listOf(
+    IngredientItem(1, "500 gram", "Nasi"),
+    IngredientItem(2, "2 butir", "Telur", isAllergen = true)
+)
+
+private val previewSteps = listOf(
+    StepItem(1, "Langkah pertama"),
+    StepItem(2, "Langkah kedua")
+)
+
+private val previewRecipes = listOf(
+    Recipe(
+        id = 1,
+        title = "Contoh Resep",
+        description = "Deskripsi singkat resep dari Supabase.",
+        imageUrl = "https://via.placeholder.com/300",
+        ingredients = previewIngredients,
+        steps = previewSteps
+    )
+)
+
 @Preview(showBackground = true)
 @Composable
 fun RecipeListPreview() {
     PAMFPPreviewTheme {
-        RecipeListScreen(onBack = {}, recipes = sampleRecipes, onRecipeClick = {})
+        RecipeListScreen(
+            onBack = {},
+            recipes = previewRecipes,
+            onRecipeClick = {},
+            isLoading = false,
+            onRefresh = {},
+            snackbarHostState = remember { SnackbarHostState() }
+        )
     }
 }
 
@@ -405,6 +486,6 @@ fun RecipeListPreview() {
 @Composable
 fun RecipeDetailPreview() {
     PAMFPPreviewTheme {
-        RecipeDetailScreen(onBack = {}, recipe = sampleRecipes.first())
+        RecipeDetailScreen(onBack = {}, recipe = previewRecipes.first())
     }
 }
