@@ -283,8 +283,8 @@ fun RecipeDetailScreen(onBack: () -> Unit, recipe: Recipe) {
                     .fillMaxWidth()
                     .height(220.dp)
                     .clip(RoundedCornerShape(12.dp)),
-                placeholder = painterResource(id = R.drawable.nasi_goreng_placeholder),
-                error = painterResource(id = R.drawable.nasi_goreng_placeholder)
+                placeholder = painterResource(id = R.drawable.resep_placeholder),
+                error = painterResource(id = R.drawable.resep_placeholder)
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -361,8 +361,8 @@ fun RecipeListItem(recipe: Recipe, onClick: () -> Unit) {
                 .size(88.dp)
                 .clip(RoundedCornerShape(10.dp)),
             contentScale = ContentScale.Crop,
-            placeholder = painterResource(id = R.drawable.nasi_goreng_placeholder),
-            error = painterResource(id = R.drawable.nasi_goreng_placeholder)
+            placeholder = painterResource(id = R.drawable.resep_placeholder),
+            error = painterResource(id = R.drawable.resep_placeholder)
         )
 
         Spacer(modifier = Modifier.width(12.dp))
